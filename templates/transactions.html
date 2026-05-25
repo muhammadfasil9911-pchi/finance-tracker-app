@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card shadow-sm">
+            <div class="card-header bg-transparent">
+                <h5 class="m-0">Add New Transaction</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('main.transactions') }}" class="row g-3">
+                    <div class="col-md-2">
+                        <label for="transaction_type" class="form-label">Type</label>
+                        <select class="form-select fw-bold text-white bg-primary" id="transaction_type" name="transaction_type" onchange="changeTypeColor(this)">
+                            <option value="Income">Income (+)</option>
+                            <option value="Expense">Expense (-)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="date" class="form-label">Date</label>
+                        <input type="date" class="form-control" id="date" name="date" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="amount" class="form-label">Amount (₹)</label>
+                        <input type="number" step="0.01" min="0.01" class="form-control" id="amount" name="amount" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="source" class="form-label">Description</label>
+                        <input type="text" class="form-control" id="source" name="source" placeholder="e.g., Salary, Groceries" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="category" class="form-label">Category</label>
+                        <input type="text" class="form-control" id="category" name="category" placeholder="Primary, Food...">
+                    </div>
+                    <div class="col-md-1">
+                        <label for="timing_type" class="form-label">Freq</label>
+                        <select class="form-select" id="timing_type" name="timing_type">
+                            <option value="Daily">Daily</option>
+                            <option value="Monthly">Monthly</option>
+                        </select>
+                    </div>
+                    <div class="col-md-1">
+                        <label for="payment_mode" class="form-label">Mode</label>
+                        <select class="form-select" id="payment_mode" name="payment_mode">
+                            <option value="Bank">Bank</option>
+                            <option value="Cash">Cash</option>
+                            <option value="UPI">UPI</option>
+                        </select>
+                    </div>
+                    <div class="col-12 mt-3 pt-2 text-end border-top">
+                        <button type="submit" class="btn btn-primary px-5">Save Transaction</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+        <h5 class="m-0">Transaction Records</h5>
+        
+        <!-- Filter Form -->
+        <form method="GET" action="{{ url_for('main.transactions') }}" class="d-flex align-items-center mb-0">
+            <select name="tx_type" class="form-select form-select-sm me-2" onchange="this.form.submit()">
+                <option value="">All Types</option>
+                <option value="Income" {% if request.args.get('tx_type') == 'Income' %}selected{% endif %}>Incomes Only</option>
+                <option value="Expense" {% if request.args.get('tx_type') == 'Expense' %}selected{% endif %}>Expenses Only</option>
+            </select>
+            <select name="mode" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">All Modes</option>
+                <option value="Bank" {% if request.args.get('mode') == 'Bank' %}selected{% endif %}>Bank</option>
+                <option value="Cash" {% if request.args.get('mode') == 'Cash' %}selected{% endif %}>Cash</option>
+                <option value="UPI" {% if request.args.get('mode') == 'UPI' %}selected{% endif %}>UPI</option>
+            </select>
+        </form>
+
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Category</th>
+                        <th>Type</th>
+                        <th>Mode</th>
+                        <th class="text-end">Amount</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in transactions %}
+                    <tr>
+                        <td>{{ item.date.strftime('%Y-%m-%d') }}</td>
+                        <td>{{ item.source }}</td>
+                        <td><span class="badge bg-secondary">{{ item.category }}</span></td>
+                        <td>
+                            {% if item.transaction_type == 'Income' %}
+                                <span class="badge bg-success">Income</span>
+                            {% else %}
+                                <span class="badge bg-danger">Expense</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ item.payment_mode }}</td>
+                        <td class="text-end fw-bold {% if item.transaction_type == 'Income' %}text-success{% else %}text-danger{% endif %}">
+                            {% if item.transaction_type == 'Income' %}+{% else %}-{% endif %}₹{{ "{:,.2f}".format(item.amount) }}
+                        </td>
+                        <td class="text-center">
+                            <form action="{{ url_for('main.delete_transaction', id=item.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this transaction forever?');">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary border-0"><i class="bi bi-trash text-danger"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">No transactions found. Add some above!</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('date').valueAsDate = new Date();
+    
+    function changeTypeColor(selectEl) {
+        if (selectEl.value === 'Income') {
+            selectEl.className = 'form-select fw-bold text-white bg-primary';
+        } else {
+            selectEl.className = 'form-select fw-bold text-white bg-danger';
+        }
+    }
+    
+    // Trigger on load in case of reloads
+    changeTypeColor(document.getElementById('transaction_type'));
+</script>
+{% endblock %}
